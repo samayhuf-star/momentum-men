@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -10,6 +10,7 @@ import { ProgressProvider } from './src/context/ProgressContext';
 import { ProProvider } from './src/context/ProContext';
 import { ProfileProvider, useProfile } from './src/context/ProfileContext';
 import OnboardingScreen from './src/screens/OnboardingScreen';
+import { initOneSignal } from './src/lib/onesignal';
 import AuthScreen from './src/screens/AuthScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import WorkoutScreen from './src/screens/WorkoutScreen';
@@ -61,7 +62,7 @@ function MainTabs() {
 function RootNavigator() {
   const { user, loading: authLoading } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
-  const loading = authLoading || (user && profileLoading);
+  const loading = authLoading || profileLoading;
 
   if (loading) {
     return (
@@ -74,7 +75,7 @@ function RootNavigator() {
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {user && !profile.onboarded ? (
+        {!profile.onboarded ? (
           <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         ) : user ? (
           <>
@@ -93,6 +94,9 @@ function RootNavigator() {
 }
 
 export default function App() {
+  useEffect(() => {
+    initOneSignal();
+  }, []);
   return (
     <SafeAreaProvider>
       <AuthProvider>

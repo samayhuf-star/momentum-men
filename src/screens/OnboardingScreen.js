@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Ring from '../components/Ring';
 import { useProfile } from '../context/ProfileContext';
+import { useAuth } from '../context/AuthContext';
+import { grantPushConsent } from '../lib/onesignal';
 import { usePro } from '../context/ProContext';
 import {
   AGE_BANDS,
@@ -22,7 +24,7 @@ import {
 } from '../lib/personalize';
 import { colors, eyebrow, hit, radius, shadow, space, type } from '../theme';
 
-const STEPS = ['welcome', 'goal', 'level', 'body', 'equipment', 'schedule', 'focus', 'building', 'summary'];
+const STEPS = ['welcome', 'goal', 'level', 'body', 'equipment', 'schedule', 'focus', 'building', 'push', 'summary'];
 const COUNTED = ['goal', 'level', 'body', 'equipment', 'schedule', 'focus'];
 
 function Option({ icon, title, sub, selected, onPress, testID }) {
@@ -128,6 +130,7 @@ export default function OnboardingScreen({ navigation, route }) {
   const edit = !!route?.params?.edit;
   const { profile, save, setPendingPaywall } = useProfile();
   const { isPro } = usePro();
+  const { user, signInAsGuest } = useAuth();
   const [draft, setDraft] = useState({ ...profile });
   const [step, setStep] = useState(edit ? 'goal' : 'welcome');
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
@@ -148,7 +151,9 @@ export default function OnboardingScreen({ navigation, route }) {
       navigation.goBack();
       return;
     }
+    // First install: go straight to the full-screen paywall (non-Pro), signed in as guest.
     setPendingPaywall(!!openPaywall);
+    if (!user) await signInAsGuest();
   };
 
   const goNext = () => {
@@ -182,7 +187,7 @@ export default function OnboardingScreen({ navigation, route }) {
     set({ focus: has ? draft.focus.filter((f) => f !== id) : [...draft.focus, id] });
   };
 
-  const showChrome = !['welcome', 'building', 'summary'].includes(step);
+  const showChrome = !['welcome', 'building', 'push', 'summary'].includes(step);
 
   return (
     <SafeAreaView style={styles.container} testID="onboarding">
@@ -334,7 +339,21 @@ export default function OnboardingScreen({ navigation, route }) {
         </ScrollView>
       ) : null}
 
-      {step === 'building' ? <Building onDone={() => setStep('summary')} /> : null}
+      {step === 'building' ? <Building onDone={() => setStep('push')} /> : null}
+
+      {step === 'push' ? (
+        <View style={styles.body} testID="onboarding-push">
+          <Text style={styles.eyebrowAccent}>STAY ON STREAK</Text>
+          <Text style={styles.h1}>Want a reminder on training days?</Text>
+          <Text style={styles.fine}>One short nudge on the days you picked. You can change this anytime in iPhone Settings.</Text>
+          <TouchableOpacity accessibilityRole="button" style={styles.primary} onPress={async () => { await grantPushConsent(); setStep('summary'); }} testID="onboarding-push-yes">
+            <Text style={styles.primaryText}>YES, REMIND ME</Text>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" style={styles.secondary} onPress={() => setStep('summary')} testID="onboarding-push-no">
+            <Text style={styles.secondaryText}>NOT NOW</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       {step === 'summary' ? (
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} testID="onboarding-summary">
@@ -373,14 +392,9 @@ export default function OnboardingScreen({ navigation, route }) {
           ) : null}
           <Text style={styles.fine}>*Rough estimate only. Momentum does not give medical, diet or weight-loss advice.</Text>
 
-          <TouchableOpacity accessibilityRole="button" style={styles.primary} onPress={() => finish(false)} testID="onboarding-free">
-            <Text style={styles.primaryText}>START FREE</Text>
+          <TouchableOpacity accessibilityRole="button" style={styles.primary} onPress={() => finish(!isPro)} testID="onboarding-continue-final">
+            <Text style={styles.primaryText}>START MY PLAN</Text>
           </TouchableOpacity>
-          {!isPro ? (
-            <TouchableOpacity accessibilityRole="button" style={styles.secondary} onPress={() => finish(true)} testID="onboarding-pro">
-              <Text style={styles.secondaryText}>SEE PRO OPTIONS</Text>
-            </TouchableOpacity>
-          ) : null}
         </ScrollView>
       ) : null}
 

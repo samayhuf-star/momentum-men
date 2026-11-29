@@ -9,7 +9,8 @@ const CONSENT_KEY = 'pushConsent';
 let started = false;
 
 function appId() {
-  return process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID;
+  const id = (process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID || '').trim();
+  return id && id.toUpperCase() !== 'PENDING' ? id : '';
 }
 
 export async function initOneSignal() {

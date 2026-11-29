@@ -25,6 +25,8 @@ import {
 import { colors, eyebrow, hit, radius, shadow, space, type } from '../theme';
 
 const STEPS = ['welcome', 'goal', 'level', 'body', 'equipment', 'schedule', 'focus', 'building', 'push', 'summary'];
+// Real first-launch screen count (welcome .. summary); paywall opens right after.
+export const ONBOARDING_SCREENS = 10;
 const COUNTED = ['goal', 'level', 'body', 'equipment', 'schedule', 'focus'];
 
 function Option({ icon, title, sub, selected, onPress, testID }) {

@@ -5,11 +5,11 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.samayvashsht.momentummen",
-      "buildNumber": "4",
+      "buildNumber": "7",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -17,19 +17,25 @@
     "android": {
       "package": "com.samayvashsht.momentummen",
       "adaptiveIcon": {
-        "backgroundColor": "#0f0f0f"
+        "backgroundColor": "#F7F5F2"
       }
     },
     "plugins": [
-      "expo-iap",
+      [
+        "onesignal-expo-plugin",
+        {
+          "mode": "production"
+        }
+      ],
       [
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
           "resizeMode": "contain",
-          "backgroundColor": "#0f0f0f"
+          "backgroundColor": "#F7F5F2"
         }
-      ]
+      ],
+      "expo-font"
     ],
     "extra": {
       "eas": {

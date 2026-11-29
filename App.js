@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -8,6 +8,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ProgressProvider } from './src/context/ProgressContext';
 import { ProProvider } from './src/context/ProContext';
+import { ProfileProvider, useProfile } from './src/context/ProfileContext';
+import OnboardingScreen from './src/screens/OnboardingScreen';
+import { initOneSignal } from './src/lib/onesignal';
 import AuthScreen from './src/screens/AuthScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import WorkoutScreen from './src/screens/WorkoutScreen';
@@ -15,6 +18,7 @@ import PaywallScreen from './src/screens/PaywallScreen';
 import ProgressScreen from './src/screens/ProgressScreen';
 import GeneratorScreen from './src/screens/GeneratorScreen';
 import CreditsScreen from './src/screens/CreditsScreen';
+import { colors } from './src/theme';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -30,37 +34,40 @@ function MainTabs() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarStyle: { backgroundColor: '#18181b', borderTopColor: '#27272a' },
-        tabBarActiveTintColor: '#a3e635',
-        tabBarInactiveTintColor: '#a1a1aa',
+        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line, borderTopWidth: 1 },
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.faint,
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
       }}
     >
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{ tabBarIcon: tabIcon('home'), tabBarButtonTestID: 'tab-home' }}
+        options={{ tabBarIcon: tabIcon('home'), tabBarLabel: 'Today', tabBarButtonTestID: 'tab-home' }}
       />
       <Tab.Screen
         name="Progress"
         component={ProgressScreen}
-        options={{ tabBarIcon: tabIcon('stats-chart'), tabBarButtonTestID: 'tab-progress' }}
+        options={{ tabBarIcon: tabIcon('trending-up'), tabBarLabel: 'Progress', tabBarButtonTestID: 'tab-progress' }}
       />
       <Tab.Screen
         name="Generator"
         component={GeneratorScreen}
-        options={{ tabBarIcon: tabIcon('shuffle'), tabBarButtonTestID: 'tab-generator' }}
+        options={{ tabBarIcon: tabIcon('barbell'), tabBarLabel: 'Build', tabBarButtonTestID: 'tab-generator' }}
       />
     </Tab.Navigator>
   );
 }
 
 function RootNavigator() {
-  const { user, loading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const { profile, loading: profileLoading } = useProfile();
+  const loading = authLoading || profileLoading;
 
   if (loading) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#0f0f0f', justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#a3e635" />
+      <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
   }
@@ -68,9 +75,12 @@ function RootNavigator() {
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {user ? (
+        {!profile.onboarded ? (
+          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+        ) : user ? (
           <>
             <Stack.Screen name="Main" component={MainTabs} />
+            <Stack.Screen name="EditPlan" component={OnboardingScreen} initialParams={{ edit: true }} />
             <Stack.Screen name="Workout" component={WorkoutScreen} />
             <Stack.Screen name="Paywall" component={PaywallScreen} />
             <Stack.Screen name="Credits" component={CreditsScreen} />
@@ -84,12 +94,17 @@ function RootNavigator() {
 }
 
 export default function App() {
+  useEffect(() => {
+    initOneSignal();
+  }, []);
   return (
     <SafeAreaProvider>
       <AuthProvider>
         <ProgressProvider>
           <ProProvider>
-            <RootNavigator />
+            <ProfileProvider>
+              <RootNavigator />
+            </ProfileProvider>
           </ProProvider>
         </ProgressProvider>
       </AuthProvider>

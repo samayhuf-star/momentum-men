@@ -22,9 +22,9 @@
     },
     "plugins": [
       [
-        "onesignal-expo-plugin",
+        "expo-notifications",
         {
-          "mode": "production"
+          "color": "#F7F5F2"
         }
       ],
       [

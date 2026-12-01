@@ -6,10 +6,16 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_ONESIGNAL_APP_ID": "69c32112-5684-41eb-bb9b-4ad01162b241"
+      }
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_ONESIGNAL_APP_ID": "69c32112-5684-41eb-bb9b-4ad01162b241"
+      }
     },
     "production": {
       "ios": {
@@ -18,7 +24,7 @@
       },
       "env": {
         "EXPO_PUBLIC_RC_IOS_KEY": "",
-        "EXPO_PUBLIC_ONESIGNAL_APP_ID": ""
+        "EXPO_PUBLIC_ONESIGNAL_APP_ID": "69c32112-5684-41eb-bb9b-4ad01162b241"
       }
     }
   },

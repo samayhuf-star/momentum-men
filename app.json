@@ -40,7 +40,8 @@
     "extra": {
       "eas": {
         "projectId": "1b924162-652d-4c7b-975f-de90836a4106"
-      }
+      },
+      "oneSignalAppId": "69c32112-5684-41eb-bb9b-4ad01162b241"
     },
     "owner": "krosz"
   }

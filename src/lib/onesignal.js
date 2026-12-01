@@ -1,16 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import { OneSignal } from 'react-native-onesignal';
+import { readOneSignalAppIdFromConstants, resolveOneSignalAppId } from './onesignalAppId';
 
-// OneSignal push. App ID comes from env at build time (EXPO_PUBLIC_ONESIGNAL_APP_ID).
+// OneSignal push. Public App ID (not a secret): EXPO_PUBLIC_ONESIGNAL_APP_ID at build
+// time, then app.json extra.oneSignalAppId, then the shipped public id.
 // Consent first: the SDK is initialised with consent required, so nothing is sent to
 // OneSignal until the user opts in on the onboarding reminders screen (grantPushConsent).
-// Safe no-op if the id is missing, so the app still runs without push configured.
 const CONSENT_KEY = 'pushConsent';
 let started = false;
 
 function appId() {
-  const id = (process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID || '').trim();
-  return id && id.toUpperCase() !== 'PENDING' ? id : '';
+  return resolveOneSignalAppId({
+    envId: process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID,
+    extraId: readOneSignalAppIdFromConstants(Constants),
+  });
 }
 
 export async function initOneSignal() {

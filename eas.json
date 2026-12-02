@@ -26,7 +26,9 @@
       "distribution": "internal",
       "autoIncrement": false,
       "ios": {
-        "simulator": true
+        "simulator": true,
+        "distribution": "internal",
+        "image": "auto"
       }
     }
   },

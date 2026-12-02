@@ -214,7 +214,7 @@ export default function OnboardingScreen({ navigation, route }) {
               <Ionicons name="barbell" size={64} color={colors.accent} />
             </Ring>
           </View>
-          <Text style={styles.eyebrowAccent}>MOMENTUM · MEN'S WORKOUT</Text>
+          <Text style={styles.eyebrowAccent}>SUREFIT · WORKOUT COACH</Text>
           <Text style={styles.heroTitle}>Training that fits you</Text>
           <Text style={styles.heroSub}>Answer a few taps and get sessions matched to your goal, level and equipment.</Text>
           <TouchableOpacity accessibilityRole="button" style={styles.primary} onPress={goNext} testID="onboarding-start">
@@ -392,7 +392,7 @@ export default function OnboardingScreen({ navigation, route }) {
               </Text>
             </View>
           ) : null}
-          <Text style={styles.fine}>*Rough estimate only. Momentum does not give medical, diet or weight-loss advice.</Text>
+          <Text style={styles.fine}>*Rough estimate only. Surefit does not give medical, diet or weight-loss advice.</Text>
 
           <TouchableOpacity accessibilityRole="button" style={styles.primary} onPress={() => finish(!isPro)} testID="onboarding-continue-final">
             <Text style={styles.primaryText}>START MY PLAN</Text>

@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import Purchases, { LOG_LEVEL } from 'react-native-purchases';
 import RevenueCatUI from 'react-native-purchases-ui';
-import { ENTITLEMENT_ID, RC_IOS_KEY } from './pro';
+import { ENTITLEMENT_ID, PRODUCT_IDS, RC_IOS_KEY } from './pro';
 
 const listeners = new Set();
 let configured = false;
@@ -84,5 +84,36 @@ export async function setUserAttributes(attrs = {}) {
     if (Object.keys(clean).length) await Purchases.setAttributes(clean);
   } catch (e) {
     logErr('setAttributes', e);
+  }
+}
+
+// Lifetime is not on the first paywall. People already paying weekly, monthly or yearly can
+// switch to it from the Pro screen. It is the $rc_lifetime package in the default offering.
+export async function lifetimeStatus() {
+  if (!(await initIAP())) return { recurring: false, lifetime: false };
+  try {
+    const info = await Purchases.getCustomerInfo();
+    const ent = info?.entitlements?.active?.[ENTITLEMENT_ID];
+    const lifetime = (info?.nonSubscriptionTransactions || []).some((t) => t.productIdentifier === PRODUCT_IDS.lifetime);
+    return { recurring: !!ent && !lifetime && ent.productIdentifier !== PRODUCT_IDS.lifetime, lifetime };
+  } catch (e) {
+    logErr('lifetimeStatus', e);
+    return { recurring: false, lifetime: false };
+  }
+}
+
+export async function buyLifetime() {
+  if (!(await initIAP())) return 'unavailable';
+  try {
+    const offerings = await Purchases.getOfferings();
+    const pkgs = offerings?.current?.availablePackages || [];
+    const pkg = offerings?.current?.lifetime || pkgs.find((p) => p.product?.identifier === PRODUCT_IDS.lifetime);
+    if (!pkg) return 'unavailable';
+    await Purchases.purchasePackage(pkg);
+    return 'purchased';
+  } catch (e) {
+    if (e?.userCancelled) return 'cancelled';
+    logErr('buyLifetime', e);
+    return 'unavailable';
   }
 }

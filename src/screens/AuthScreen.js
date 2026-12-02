@@ -16,7 +16,7 @@ export default function AuthScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text style={styles.logo}>Momentum</Text>
+      <Text style={styles.logo}>Surefit</Text>
       <Text style={styles.tagline}>MEN'S WORKOUT</Text>
       <Text style={styles.note}>Train with a timer or by reps. Progress stays on this device. No account is required.</Text>
       <TouchableOpacity accessibilityRole="button" style={styles.primaryBtn} onPress={handleGuest} disabled={loading} testID="continue-as-guest">

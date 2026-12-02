@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import RevenueCatUI from 'react-native-purchases-ui';
-import { initIAP, manageSubscriptions } from '../lib/purchases';
+import { buyLifetime, initIAP, lifetimeStatus, manageSubscriptions } from '../lib/purchases';
 import { usePro } from '../context/ProContext';
 import { colors } from '../theme';
 
@@ -12,10 +12,30 @@ import { colors } from '../theme';
 export default function PaywallScreen({ navigation }) {
   const { isPro, refresh } = usePro();
   const [ready, setReady] = useState(false);
+  const [plan, setPlan] = useState({ recurring: false, lifetime: false });
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     initIAP().then(() => setReady(true));
   }, []);
+
+  useEffect(() => {
+    if (isPro) lifetimeStatus().then(setPlan);
+  }, [isPro]);
+
+  const getLifetime = async () => {
+    if (busy) return;
+    setBusy(true);
+    const r = await buyLifetime();
+    setBusy(false);
+    if (r === 'purchased') {
+      await refresh();
+      setPlan(await lifetimeStatus());
+      Alert.alert('Lifetime unlocked', 'Surefit Pro is yours for good. You can cancel your current subscription in Manage subscription.');
+    } else if (r === 'unavailable') {
+      Alert.alert('Lifetime plan', 'Not available right now. Please try again later.');
+    }
+  };
 
   const done = async () => {
     await refresh();
@@ -25,7 +45,12 @@ export default function PaywallScreen({ navigation }) {
   if (isPro) {
     return (
       <SafeAreaView style={styles.center} testID="paywall">
-        <Text style={styles.title}>Momentum Pro is active</Text>
+        <Text style={styles.title}>Surefit Pro is active</Text>
+        {plan.recurring && (
+          <TouchableOpacity style={styles.btn} onPress={getLifetime} disabled={busy} testID="get-lifetime">
+            <Text style={styles.btnText}>{busy ? 'Please wait…' : 'Get Lifetime, one payment'}</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity style={styles.btn} onPress={() => manageSubscriptions()} testID="manage-subscription">
           <Text style={styles.btnText}>Manage subscription</Text>
         </TouchableOpacity>

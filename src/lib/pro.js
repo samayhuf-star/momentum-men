@@ -1,15 +1,20 @@
 export const BUNDLE_ID = 'com.samayvashsht.momentummen';
 
 export const PRODUCT_IDS = {
+  weekly: `${BUNDLE_ID}.weekly`,
   monthly: `${BUNDLE_ID}.monthly`,
   yearly: `${BUNDLE_ID}.yearly`,
   lifetime: `${BUNDLE_ID}.lifetime`,
 };
 
-// RevenueCat: entitlement and public iOS SDK key (public keys are safe to ship).
-export const ENTITLEMENT_ID = 'premium';
-export const RC_IOS_KEY =
-  process.env.EXPO_PUBLIC_RC_IOS_KEY || 'appl_qzfcxHXVTbggESSWMHAtHPnicUf';
+/** Subscription SKUs (StoreKit auto-renew). */
+export const SUBSCRIPTION_IDS = [
+  PRODUCT_IDS.weekly,
+  PRODUCT_IDS.monthly,
+  PRODUCT_IDS.yearly,
+];
+
+export const PLAN_ORDER = ['weekly', 'monthly', 'yearly', 'lifetime'];
 
 export const PRIVACY_URL = 'https://samayhuf-star.github.io/app-legal/momentum-men/privacy.html';
 export const TERMS_URL = 'https://samayhuf-star.github.io/app-legal/momentum-men/terms.html';
@@ -29,4 +34,8 @@ export const PRO_FEATURES = [
 
 export function planRequiresPro(planKey) {
   return planKey === 'intermediate' || planKey === 'advanced';
+}
+
+export function productIdForPlan(planKey) {
+  return PRODUCT_IDS[planKey] ?? null;
 }

@@ -7,11 +7,16 @@ import { useProgress } from '../context/ProgressContext';
 import ExerciseMedia from '../components/ExerciseMedia';
 import Ring from '../components/Ring';
 import { clock, remainingSeconds } from '../lib/sessionPlan';
+import { usePro } from '../context/ProContext';
+import { maybeShowInterstitial } from '../lib/ads';
+import { usePaywallPrompt } from '../hooks/usePaywallPrompt';
 import { colors, eyebrow, hit, radius, shadow, space, type } from '../theme';
 
 export default function WorkoutScreen({ route, navigation }) {
   const { plan, custom, exercises: customIds, ids, title, sets } = route.params || {};
   const { completeWorkout } = useProgress();
+  const { isPro } = usePro();
+  const { noteKeyAction } = usePaywallPrompt(navigation);
 
   const getExercises = () => {
     if (ids?.length) return ids.map((id) => exerciseById[id]).filter(Boolean);
@@ -48,6 +53,8 @@ export default function WorkoutScreen({ route, navigation }) {
   const finish = async () => {
     const seconds = list.reduce((sum, item) => sum + (item.duration || 0), 0);
     await completeWorkout(seconds);
+    await noteKeyAction();
+    await maybeShowInterstitial(isPro);
     Alert.alert('Done', 'Workout complete. Progress saved on this device.', [
       { text: 'OK', onPress: () => navigation.goBack() },
     ]);

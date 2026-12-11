@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { visibleExercises } from '../data/workouts';
 import { usePro } from '../context/ProContext';
+import { logPaywallView } from '../lib/analytics';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, eyebrow, hit, radius, shadow, space, type } from '../theme';
 
@@ -37,7 +38,8 @@ export default function GeneratorScreen({ navigation }) {
 
   const startCustom = () => {
     if (!isPro) {
-      navigation.navigate('Paywall');
+      logPaywallView('settings');
+      navigation.navigate('Paywall', { placement: 'settings' });
       return;
     }
     if (selected.length === 0) return;

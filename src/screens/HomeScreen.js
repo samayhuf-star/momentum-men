@@ -9,7 +9,9 @@ import { useProgress } from '../context/ProgressContext';
 import { useProfile } from '../context/ProfileContext';
 import { buildSession, goalTitle, levelTitle } from '../lib/personalize';
 import { planRequiresPro } from '../lib/pro';
-import { manageSubscriptions, setUserAttributes } from '../lib/purchases';
+import { manageSubscriptions } from '../lib/purchases';
+import { usePaywallPrompt } from '../hooks/usePaywallPrompt';
+import { logPaywallView } from '../lib/analytics';
 import { equipmentLabel, sessionFor } from '../lib/sessionPlan';
 import { mediaFor } from '../lib/exerciseMediaMap';
 import { dayKeyOffset } from '../lib/days';
@@ -48,10 +50,7 @@ export default function HomeScreen({ navigation }) {
   const { isPro } = usePro();
   const { completedDays, totalWorkouts, totalSeconds, streak, loading } = useProgress();
   const { profile, pendingPaywall, setPendingPaywall } = useProfile();
-
-  useEffect(() => {
-    setUserAttributes({ goal: profile.goal, level: profile.level, days_per_week: profile.days });
-  }, [profile.goal, profile.level, profile.days]);
+  const { openPaywall, noteKeyAction } = usePaywallPrompt(navigation);
   // Free users get personalised sessions at beginner level; Pro unlocks the level they chose.
   const effective = useMemo(
     () => ({ ...profile, level: isPro ? profile.level : 'beginner' }),
@@ -65,19 +64,26 @@ export default function HomeScreen({ navigation }) {
   useEffect(() => {
     if (pendingPaywall) {
       setPendingPaywall(false);
-      navigation.navigate('Paywall');
+      openPaywall({ placement: 'post_onboarding' });
     }
-  }, [pendingPaywall]);
+  }, [pendingPaywall, openPaywall, setPendingPaywall]);
 
-  const startMine = () => {
+  const goPaywallSettings = () => {
+    openPaywall({ placement: 'settings' });
+  };
+
+  const startMine = async () => {
+    await noteKeyAction();
     navigation.navigate('Workout', { ids: mine.ids, title: mine.title, sets: mine.sets });
   };
 
-  const openPlan = (key) => {
+  const openPlan = async (key) => {
     if (planRequiresPro(key) && !isPro) {
-      navigation.navigate('Paywall');
+      await logPaywallView('settings');
+      goPaywallSettings();
       return;
     }
+    await noteKeyAction();
     navigation.navigate('Workout', { plan: key });
   };
 
@@ -96,7 +102,7 @@ export default function HomeScreen({ navigation }) {
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.proPill}
-              onPress={() => navigation.navigate('Paywall')}
+              onPress={goPaywallSettings}
               testID="open-paywall"
             >
               <Text style={styles.proPillText}>{isPro ? 'Pro active' : 'Go Pro'}</Text>
@@ -149,7 +155,7 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.startText}>START WORKOUT</Text>
           </TouchableOpacity>
           {levelLocked ? (
-            <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('Paywall')} style={styles.lockedHint} testID="unlock-level">
+            <TouchableOpacity accessibilityRole="button" onPress={goPaywallSettings} style={styles.lockedHint} testID="unlock-level">
               <Text style={styles.lockedHintText}>
                 Showing beginner moves. Unlock {levelTitle(profile.level).toLowerCase()} sessions with Pro
               </Text>

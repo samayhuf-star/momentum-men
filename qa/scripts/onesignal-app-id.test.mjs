@@ -20,7 +20,10 @@ test('eas profiles and app.json extra carry the same public App ID', () => {
     assert.equal(eas.build[profile].env.EXPO_PUBLIC_ONESIGNAL_APP_ID, APP_ID, profile);
   }
   assert.equal(app.expo.extra.oneSignalAppId, APP_ID);
-  assert.deepEqual(app.expo.plugins[0], ['onesignal-expo-plugin', { mode: 'production' }]);
+  const oneSignalPlugin = app.expo.plugins.find(
+    (entry) => (Array.isArray(entry) ? entry[0] : entry) === 'onesignal-expo-plugin'
+  );
+  assert.deepEqual(oneSignalPlugin, ['onesignal-expo-plugin', { mode: 'production' }]);
 });
 
 test('startup resolves env, then app config extra, then the shipped id', () => {

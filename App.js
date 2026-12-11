@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -11,6 +11,9 @@ import { ProProvider } from './src/context/ProContext';
 import { ProfileProvider, useProfile } from './src/context/ProfileContext';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import { initOneSignal } from './src/lib/onesignal';
+import { logAppOpen } from './src/lib/analytics';
+import { initAds } from './src/lib/ads';
+import FreeTierAds from './src/components/FreeTierAds';
 import AuthScreen from './src/screens/AuthScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import WorkoutScreen from './src/screens/WorkoutScreen';
@@ -31,6 +34,7 @@ function tabIcon(name) {
 
 function MainTabs() {
   return (
+    <>
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
@@ -56,6 +60,8 @@ function MainTabs() {
         options={{ tabBarIcon: tabIcon('barbell'), tabBarLabel: 'Build', tabBarButtonTestID: 'tab-generator' }}
       />
     </Tab.Navigator>
+    <FreeTierAds />
+    </>
   );
 }
 
@@ -94,8 +100,14 @@ function RootNavigator() {
 }
 
 export default function App() {
+  const opened = useRef(false);
   useEffect(() => {
     initOneSignal();
+    initAds();
+    if (!opened.current) {
+      opened.current = true;
+      logAppOpen();
+    }
   }, []);
   return (
     <SafeAreaProvider>

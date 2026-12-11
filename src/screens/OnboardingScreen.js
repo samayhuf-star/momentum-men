@@ -6,6 +6,7 @@ import Ring from '../components/Ring';
 import { useProfile } from '../context/ProfileContext';
 import { useAuth } from '../context/AuthContext';
 import { grantPushConsent } from '../lib/onesignal';
+import { logOnboardingComplete } from '../lib/analytics';
 import { usePro } from '../context/ProContext';
 import {
   AGE_BANDS,
@@ -153,6 +154,7 @@ export default function OnboardingScreen({ navigation, route }) {
       navigation.goBack();
       return;
     }
+    await logOnboardingComplete();
     // First install: go straight to the full-screen paywall (non-Pro), signed in as guest.
     setPendingPaywall(!!openPaywall);
     if (!user) await signInAsGuest();

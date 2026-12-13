@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { Alert, View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { visibleExercises } from '../data/workouts';
 import { usePro } from '../context/ProContext';
+import { logPaywallView } from '../lib/analytics';
+import { showRewardedAd, rewardedOfferAvailable } from '../ads/rewarded';
+import { grantRewardUnlock, useRewardUnlock } from '../ads/rewardUnlock';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, eyebrow, hit, radius, shadow, space, type } from '../theme';
 
@@ -25,6 +28,8 @@ const FOCUSES = [
 
 export default function GeneratorScreen({ navigation }) {
   const { isPro } = usePro();
+  const rewardUnlocked = useRewardUnlock('generator');
+  const canUse = isPro || rewardUnlocked;
   const [selected, setSelected] = useState([]);
   const [duration, setDuration] = useState(15);
   const [focus, setFocus] = useState('all');
@@ -36,8 +41,24 @@ export default function GeneratorScreen({ navigation }) {
   const shown = focus === 'all' ? visibleExercises : visibleExercises.filter((exercise) => exercise.muscle === focus);
 
   const startCustom = () => {
-    if (!isPro) {
-      navigation.navigate('Paywall');
+    if (!canUse) {
+      const goPaywall = () => {
+        logPaywallView('pro_feature');
+        navigation.navigate('Paywall', { placement: 'pro_feature' });
+      };
+      if (!rewardedOfferAvailable(isPro)) return goPaywall();
+      // Opt-in only: the user chooses to watch an ad to unlock the Custom workout generator for 24h.
+      Alert.alert('Custom workout generator', 'Watch a short ad to unlock the generator for 24 hours, or go Pro.', [
+        {
+          text: 'Watch ad (24h)',
+          onPress: async () => {
+            if ((await showRewardedAd(isPro)) === 'earned') await grantRewardUnlock('generator');
+            else Alert.alert('Ad unavailable', 'Could not complete the ad. Try again later or go Pro.');
+          },
+        },
+        { text: 'Go Pro', onPress: goPaywall },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
       return;
     }
     if (selected.length === 0) return;
@@ -109,7 +130,7 @@ export default function GeneratorScreen({ navigation }) {
 
         <TouchableOpacity accessibilityRole="button" style={styles.startBtn} onPress={startCustom}>
           <Text style={styles.startText}>
-            {isPro ? `START ${duration} MIN SESSION (${selected.length})` : `PRO · START ${duration} MIN SESSION`}
+            {canUse ? `START ${duration} MIN SESSION (${selected.length})` : `PRO · UNLOCK & START ${duration} MIN`}
           </Text>
         </TouchableOpacity>
       </ScrollView>

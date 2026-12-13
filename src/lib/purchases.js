@@ -1,88 +1,160 @@
-import { Platform } from 'react-native';
-import Purchases, { LOG_LEVEL } from 'react-native-purchases';
-import RevenueCatUI from 'react-native-purchases-ui';
-import { ENTITLEMENT_ID, RC_IOS_KEY } from './pro';
+import { Linking, Platform } from 'react-native';
+import {
+  finishTransaction,
+  fetchProducts as storeFetchProducts,
+  getAvailablePurchases,
+  hasActiveSubscriptions,
+  initConnection,
+  purchaseErrorListener,
+  purchaseUpdatedListener,
+  requestPurchase,
+  restorePurchases as storeRestorePurchases,
+  showManageSubscriptionsIOS,
+} from 'expo-iap';
+import { PRODUCT_IDS, SUBSCRIPTION_IDS } from './pro';
+import { isLifetimeTrialActive } from './lifetimeTrial';
+import { openManageSubscriptions } from './manageSubscriptions';
+import { logPurchaseFail, logPurchaseSuccess, recordNonFatalError } from './analytics';
 
 const listeners = new Set();
 let configured = false;
-let listening = false;
+let purchaseSub = null;
+let errorSub = null;
 
 const logErr = (where, e) => {
   if (__DEV__) console.warn(`[purchases] ${where}`, e?.message ?? e);
 };
 
-const isEntitled = (info) => !!info?.entitlements?.active?.[ENTITLEMENT_ID];
+const planFromProductId = (productId) => {
+  for (const [plan, id] of Object.entries(PRODUCT_IDS)) {
+    if (id === productId) return plan;
+  }
+  return 'unknown';
+};
 
-export async function initIAP() {
-  if (configured) return true;
-  if (Platform.OS !== 'ios' || !RC_IOS_KEY) return false;
+async function ownsLifetimePurchase() {
+  const purchases = await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true });
+  return purchases.some((p) => p.productId === PRODUCT_IDS.lifetime);
+}
+
+export async function refreshEntitlements() {
+  if (Platform.OS !== 'ios') return false;
+  if (!(await initIAP())) return false;
   try {
-    if (__DEV__) Purchases.setLogLevel(LOG_LEVEL.DEBUG);
-    Purchases.configure({ apiKey: RC_IOS_KEY });
-    configured = true;
-    if (!listening) {
-      listening = true;
-      Purchases.addCustomerInfoUpdateListener((info) => {
-        const entitled = isEntitled(info);
-        listeners.forEach((cb) => cb(entitled));
-      });
-    }
-    try {
-      Purchases.enableAdServicesAttributionTokenCollection?.();
-    } catch (e) {
-      logErr('adservices', e);
-    }
-    return true;
+    if (await isLifetimeTrialActive()) return true;
+    if (await hasActiveSubscriptions(SUBSCRIPTION_IDS)) return true;
+    return await ownsLifetimePurchase();
   } catch (e) {
-    logErr('configure', e);
+    logErr('refreshEntitlements', e);
     return false;
   }
 }
 
-export async function refreshEntitlements() {
-  if (!(await initIAP())) return false;
+function notifyListeners(entitled) {
+  listeners.forEach((cb) => cb(entitled));
+}
+
+async function handlePurchaseUpdate(purchase) {
   try {
-    return isEntitled(await Purchases.getCustomerInfo());
+    const productId = purchase.productId;
+    const plan = planFromProductId(productId);
+    await finishTransaction({ purchase, isConsumable: false });
+    await logPurchaseSuccess(productId, plan);
+    const entitled = await refreshEntitlements();
+    notifyListeners(entitled);
   } catch (e) {
-    logErr('getCustomerInfo', e);
+    logErr('finishTransaction', e);
+    recordNonFatalError(e, { where: 'purchase_finish' });
+  }
+}
+
+export async function initIAP() {
+  if (configured) return true;
+  if (Platform.OS !== 'ios') return false;
+  try {
+    await initConnection();
+    if (!purchaseSub) {
+      purchaseSub = purchaseUpdatedListener(handlePurchaseUpdate);
+    }
+    if (!errorSub) {
+      errorSub = purchaseErrorListener((error) => {
+        logErr('purchaseError', error);
+        recordNonFatalError(new Error(error?.message ?? 'purchase_error'), { code: error?.code });
+      });
+    }
+    configured = true;
+    return true;
+  } catch (e) {
+    logErr('initConnection', e);
     return false;
   }
 }
 
 export function onEntitlementChange(cb) {
   listeners.add(cb);
-  return () => {
-    listeners.delete(cb);
-  };
+  return () => listeners.delete(cb);
+}
+
+const productCache = {
+  subs: [],
+  lifetime: null,
+};
+
+export async function loadStoreProducts() {
+  if (!(await initIAP())) return productCache;
+  try {
+    const subs = await storeFetchProducts({ skus: SUBSCRIPTION_IDS, type: 'subs' });
+    const inApp = await storeFetchProducts({ skus: [PRODUCT_IDS.lifetime], type: 'in-app' });
+    productCache.subs = Array.isArray(subs) ? subs : [];
+    productCache.lifetime = Array.isArray(inApp) ? inApp[0] ?? null : null;
+  } catch (e) {
+    logErr('fetchProducts', e);
+  }
+  return productCache;
+}
+
+export function getCachedProducts() {
+  return productCache;
+}
+
+export function subscriptionProduct(planKey) {
+  const id = PRODUCT_IDS[planKey];
+  return productCache.subs.find((p) => p.id === id) ?? null;
+}
+
+export async function purchasePlan(planKey) {
+  if (!(await initIAP())) throw new Error('Store not available');
+  const productId = PRODUCT_IDS[planKey];
+  if (!productId) throw new Error('Unknown plan');
+  const type = planKey === 'lifetime' ? 'in-app' : 'subs';
+  try {
+    await requestPurchase({
+      type,
+      request: { apple: { sku: productId } },
+    });
+  } catch (e) {
+    await logPurchaseFail(productId, planKey, e?.message);
+    throw e;
+  }
 }
 
 export async function restore() {
   if (!(await initIAP())) return false;
   try {
-    return isEntitled(await Purchases.restorePurchases());
+    await storeRestorePurchases();
+    const entitled = await refreshEntitlements();
+    notifyListeners(entitled);
+    return entitled;
   } catch (e) {
     logErr('restorePurchases', e);
     return false;
   }
 }
 
-// RevenueCat Customer Center: manage or cancel, restore, refunds, support.
 export async function manageSubscriptions() {
-  if (!(await initIAP())) return;
-  try {
-    await RevenueCatUI.presentCustomerCenter();
-  } catch (e) {
-    logErr('customerCenter', e);
-  }
-}
-
-export async function setUserAttributes(attrs = {}) {
-  if (!(await initIAP())) return;
-  try {
-    const clean = {};
-    for (const [k, v] of Object.entries(attrs)) if (v != null && v !== '') clean[k] = String(v);
-    if (Object.keys(clean).length) await Purchases.setAttributes(clean);
-  } catch (e) {
-    logErr('setAttributes', e);
-  }
+  return openManageSubscriptions({
+    platform: Platform.OS,
+    showManage: showManageSubscriptionsIOS,
+    openUrl: (url) => Linking.openURL(url),
+  });
 }

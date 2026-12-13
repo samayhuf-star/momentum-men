@@ -118,7 +118,8 @@
           "backgroundColor": "#F7F5F2"
         }
       ],
-      "expo-font"
+      "expo-font",
+      "./plugins/withNoAppGroups"
     ],
     "extra": {
       "eas": {

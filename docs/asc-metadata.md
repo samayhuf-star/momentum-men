@@ -3,7 +3,7 @@
 - Drafted 14 Nov 2026, 10:30 AM Asia/Dhaka. Do not upload until legal URLs are live and screenshots come from a real sim run of the feature-branch build.
 - No ASC writes have been made. App records do not exist yet (Samay creates them).
 - Category for both: primary **Health & Fitness**. Suggested secondary: Lifestyle.
-- Copyright: 2026 Samay Vashsht
+- Copyright: 2026 Krosz Inc
 - Review contact (both): name Samay Vashsht, phone [phone redacted], email samayhuf@gmail.com
 - Support URL (once published): men `https://samayhuf-star.github.io/app-legal/momentum-men/support.html`; women `.../momentum-women/support.html`
 - Privacy / terms: see each app below. Grievance officer on those pages is Samay Vashsht, email only (samayhuf@gmail.com), no phone.

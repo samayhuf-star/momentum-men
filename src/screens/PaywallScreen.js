@@ -1,3 +1,4 @@
+import { setAdContext } from '../ads/fullscreen';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -94,11 +95,16 @@ export default function PaywallScreen({ navigation, route }) {
 
   useEffect(() => {
     markPaywallShownThisSession();
+    setAdContext({ paywallVisible: true });
     logPaywallView(placement);
     loadStoreProducts().then(() => setReady(true));
-    return onEntitlementChange((entitled) => {
+    const off = onEntitlementChange((entitled) => {
       if (entitled) refresh().then(() => navigation.goBack());
     });
+    return () => {
+      off();
+      setAdContext({ paywallVisible: false });
+    };
   }, [placement, navigation, refresh]);
 
   useEffect(() => {

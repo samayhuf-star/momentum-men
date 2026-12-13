@@ -8,7 +8,7 @@ import ExerciseMedia from '../components/ExerciseMedia';
 import Ring from '../components/Ring';
 import { clock, remainingSeconds } from '../lib/sessionPlan';
 import { usePro } from '../context/ProContext';
-import { maybeShowInterstitial } from '../lib/ads';
+import { maybeShowInterstitial } from '../ads/interstitial';
 import { usePaywallPrompt } from '../hooks/usePaywallPrompt';
 import { colors, eyebrow, hit, radius, shadow, space, type } from '../theme';
 

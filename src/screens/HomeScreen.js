@@ -109,6 +109,15 @@ export default function HomeScreen({ navigation }) {
             </TouchableOpacity>
             <TouchableOpacity
               accessibilityRole="button"
+              accessibilityLabel="Settings"
+              onPress={() => navigation.navigate('Settings')}
+              style={styles.avatar}
+              testID="open-settings"
+            >
+              <Ionicons name="settings-outline" size={20} color={colors.text} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
               accessibilityLabel="Edit my plan"
               onPress={() => navigation.navigate('EditPlan')}
               style={styles.avatar}

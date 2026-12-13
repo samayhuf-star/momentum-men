@@ -1,8 +1,10 @@
 import { localDayKey } from '../lib/days';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import NativeAdCard from '../components/NativeAdCard';
+import { waitForAdsReady } from '../ads/init';
 import { useProgress } from '../context/ProgressContext';
 import { formatProgressDate } from '../lib/formatProgressDate';
 import { colors, eyebrow, radius, shadow, space, type } from '../theme';
@@ -12,6 +14,12 @@ const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 export default function ProgressScreen() {
   const { streak, totalWorkouts, totalSeconds, completedDays, loading } = useProgress();
+  const [adsReady, setAdsReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    waitForAdsReady().then((ok) => alive && setAdsReady(ok));
+    return () => { alive = false; };
+  }, []);
   const minutes = Math.round((totalSeconds || 0) / 60);
   const today = new Date().getDay();
   const adjustedToday = today === 0 ? 6 : today - 1;
@@ -87,6 +95,7 @@ export default function ProgressScreen() {
             </View>
           ))
         )}
+        <NativeAdCard adsReady={adsReady} />
       </ScrollView>
     </SafeAreaView>
   );

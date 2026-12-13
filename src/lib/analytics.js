@@ -45,6 +45,10 @@ async function logEvent(name, params = {}) {
   }
 }
 
+export async function logAdEvent(name, params = {}) {
+  await logEvent(name, params);
+}
+
 export async function logAppOpen() {
   await logEvent('app_open');
 }
@@ -67,6 +71,7 @@ export async function logPurchaseAttempt(productId, plan) {
 
 export async function logPurchaseSuccess(productId, plan) {
   await logEvent('purchase_success', { product_id: productId, plan });
+  await logEvent('purchase', { product_id: productId, plan });
 }
 
 export async function logPurchaseFail(productId, plan, reason) {

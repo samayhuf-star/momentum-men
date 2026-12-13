@@ -14,7 +14,7 @@ Checked against `app.json` on `main` (`ios.buildNumber` 3, `supportsTablet` fals
 | Bundle ID | `com.samayvashsht.momentummen` | | |
 | Version | 1.0.0 (build 3 in `app.json`) | | |
 
-The name uses an en dash, the same character as `app.json`. Copyright: 2026 Samay Vashsht.
+The name uses an en dash, the same character as `app.json`. Copyright: 2026 Krosz Inc.
 
 Secondary category, optional: Lifestyle.
 

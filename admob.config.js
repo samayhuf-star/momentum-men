@@ -8,9 +8,9 @@ module.exports = {
   publisherId: 'pub-1744216572388334',
   iosAppId: 'ca-app-pub-3940256099942544~1458002511', // TEST
   androidAppId: 'ca-app-pub-3940256099942544~3347511713', // TEST
-  iosBannerUnitId: 'ca-app-pub-3940256099942544/2934735716', // TEST
-  iosInterstitialUnitId: 'ca-app-pub-3940256099942544/4411468910', // TEST
-  iosRewardedUnitId: 'ca-app-pub-3940256099942544/1712485313', // TEST
-  iosNativeUnitId: 'ca-app-pub-3940256099942544/3986624511', // TEST
-  iosAppOpenUnitId: 'ca-app-pub-3940256099942544/5575463023', // TEST
+  iosBannerUnitId: '', // TEST
+  iosInterstitialUnitId: '', // TEST
+  iosRewardedUnitId: '', // TEST
+  iosNativeUnitId: '', // TEST
+  iosAppOpenUnitId: '', // TEST
 };

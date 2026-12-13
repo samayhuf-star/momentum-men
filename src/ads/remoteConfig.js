@@ -63,6 +63,7 @@ function defaults() {
 }
 
 export function loadAdRemoteConfig() {
+  if (!adsEnabledPromise) adsEnabledPromise = fetchAdsEnabled();
   if (started || Platform.OS === 'web') return;
   started = true;
   (async () => {
@@ -81,4 +82,23 @@ export function loadAdRemoteConfig() {
       /* keep code defaults */
     }
   })();
+}
+
+// Ads are OFF unless Firebase Remote Config ads_enabled=true (real unit ids come from Remote Config).
+let adsEnabled = false;
+let adsEnabledPromise = null;
+async function fetchAdsEnabled() {
+  try {
+    const rc = require('@react-native-firebase/remote-config');
+    const inst = rc.getRemoteConfig();
+    inst.defaultConfig = { ...(inst.defaultConfig || {}), ads_enabled: false };
+    await rc.fetchAndActivate(inst);
+    const v = rc.getValue(inst, 'ads_enabled');
+    adsEnabled = v.asBoolean() || String(v.asString()).trim().toLowerCase() === 'true';
+  } catch (e) { adsEnabled = false; }
+  return adsEnabled;
+}
+export function areAdsEnabled() {
+  if (!adsEnabledPromise) adsEnabledPromise = fetchAdsEnabled();
+  return adsEnabledPromise;
 }

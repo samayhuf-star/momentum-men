@@ -1,3 +1,4 @@
+import { areAdsEnabled } from './remoteConfig';
 import { Platform } from 'react-native';
 import mobileAds, { AdsConsent } from 'react-native-google-mobile-ads';
 
@@ -24,6 +25,7 @@ export function waitForAdsReady() {
  * resolves. Call only for non-subscribers, after onboarding.
  */
 export function initAds() {
+  if (!initAds.__adsGate) { initAds.__adsGate = true; areAdsEnabled().then((on) => { if (on) initAds(); }); return; }
   if (started || Platform.OS !== 'ios') return;
   started = true;
   (async () => {

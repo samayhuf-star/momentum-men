@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
-import { TestIds } from 'react-native-google-mobile-ads';
 import { DEFAULT_AD_CAPS } from './adGate';
+import { loadGoogleMobileAds } from './googleMobileAds';
+import { safeRequire } from '../lib/safeNative';
 
 const ADMOB = require('../../admob.config.js');
 
@@ -20,16 +21,33 @@ const CAP_KEYS = {
 const UNIT_RE = /^ca-app-pub-\d{16}\/\d{10}$/;
 const NAMES = { banner: 'Banner', interstitial: 'Interstitial', rewarded: 'Rewarded', native: 'Native', app_open: 'AppOpen' };
 
+// Official Google iOS sample units. Used only when AdMob config and Remote Config are empty
+// and the native ads module cannot be loaded.
+const FALLBACK_TEST_IDS = {
+  banner: 'ca-app-pub-3940256099942544/2934735716',
+  interstitial: 'ca-app-pub-3940256099942544/4411468910',
+  rewarded: 'ca-app-pub-3940256099942544/1712485313',
+  native: 'ca-app-pub-3940256099942544/3986624511',
+  app_open: 'ca-app-pub-3940256099942544/5575463023',
+};
+
 export const unitKey = (format) => `admob_ios_${format}_unit_id`;
 const defaultUnit = (format) => ADMOB[`ios${NAMES[format]}UnitId`] ?? '';
 
 let overrides = {};
 let started = false;
 
+function testUnitId(format) {
+  const gma = loadGoogleMobileAds();
+  const ids = gma?.TestIds;
+  if (ids) return ids[format === 'app_open' ? 'APP_OPEN' : format.toUpperCase()];
+  return FALLBACK_TEST_IDS[format] ?? '';
+}
+
 export function adUnitId(format) {
   const remote = overrides[unitKey(format)]?.trim();
   if (remote && UNIT_RE.test(remote)) return remote;
-  return defaultUnit(format) || TestIds[format === 'app_open' ? 'APP_OPEN' : format.toUpperCase()];
+  return defaultUnit(format) || testUnitId(format);
 }
 
 function num(key, fallback, min) {
@@ -62,13 +80,18 @@ function defaults() {
   return d;
 }
 
+function loadRemoteConfigModule() {
+  return safeRequire(() => require('@react-native-firebase/remote-config'), 'firebase-remote-config');
+}
+
 export function loadAdRemoteConfig() {
   if (!adsEnabledPromise) adsEnabledPromise = fetchAdsEnabled();
   if (started || Platform.OS === 'web') return;
   started = true;
   (async () => {
     try {
-      const rc = require('@react-native-firebase/remote-config');
+      const rc = loadRemoteConfigModule();
+      if (!rc?.getRemoteConfig) return;
       const remoteConfig = rc.getRemoteConfig();
       remoteConfig.defaultConfig = defaults();
       remoteConfig.settings = { ...remoteConfig.settings, minimumFetchIntervalMillis: 3600000 };
@@ -89,7 +112,11 @@ let adsEnabled = false;
 let adsEnabledPromise = null;
 async function fetchAdsEnabled() {
   try {
-    const rc = require('@react-native-firebase/remote-config');
+    const rc = loadRemoteConfigModule();
+    if (!rc?.getRemoteConfig) {
+      adsEnabled = false;
+      return adsEnabled;
+    }
     const inst = rc.getRemoteConfig();
     inst.defaultConfig = { ...(inst.defaultConfig || {}), ads_enabled: false };
     await rc.fetchAndActivate(inst);

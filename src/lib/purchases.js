@@ -1,20 +1,48 @@
 import { Linking, Platform } from 'react-native';
-import {
-  finishTransaction,
-  fetchProducts as storeFetchProducts,
-  getAvailablePurchases,
-  hasActiveSubscriptions,
-  initConnection,
-  purchaseErrorListener,
-  purchaseUpdatedListener,
-  requestPurchase,
-  restorePurchases as storeRestorePurchases,
-  showManageSubscriptionsIOS,
-} from 'expo-iap';
 import { PRODUCT_IDS, SUBSCRIPTION_IDS } from './pro';
 import { isLifetimeTrialActive } from './lifetimeTrial';
 import { openManageSubscriptions } from './manageSubscriptions';
 import { logPurchaseFail, logPurchaseSuccess, recordNonFatalError } from './analytics';
+import { safeRequire } from './safeNative';
+
+function iap() {
+  return safeRequire(() => require('expo-iap'), 'expo-iap');
+}
+
+async function finishTransaction(...args) {
+  return iap()?.finishTransaction?.(...args);
+}
+async function storeFetchProducts(...args) {
+  return iap()?.fetchProducts?.(...args);
+}
+async function getAvailablePurchases(...args) {
+  return (await iap()?.getAvailablePurchases?.(...args)) ?? [];
+}
+async function hasActiveSubscriptions(...args) {
+  return (await iap()?.hasActiveSubscriptions?.(...args)) ?? false;
+}
+async function initConnection(...args) {
+  const mod = iap();
+  if (!mod?.initConnection) throw new Error('IAP native module unavailable');
+  return mod.initConnection(...args);
+}
+function purchaseErrorListener(...args) {
+  return iap()?.purchaseErrorListener?.(...args) ?? { remove() {} };
+}
+function purchaseUpdatedListener(...args) {
+  return iap()?.purchaseUpdatedListener?.(...args) ?? { remove() {} };
+}
+async function requestPurchase(...args) {
+  const mod = iap();
+  if (!mod?.requestPurchase) throw new Error('Store not available');
+  return mod.requestPurchase(...args);
+}
+async function storeRestorePurchases(...args) {
+  return iap()?.restorePurchases?.(...args);
+}
+async function showManageSubscriptionsIOS(...args) {
+  return iap()?.showManageSubscriptionsIOS?.(...args);
+}
 
 const listeners = new Set();
 let configured = false;

@@ -1,5 +1,5 @@
-import { AppOpenAd } from 'react-native-google-mobile-ads';
 import { logAdEvent } from '../lib/analytics';
+import { loadGoogleMobileAds } from './googleMobileAds';
 import { adUnitId } from './remoteConfig';
 import { appOpenAllowed, recordFullscreenShown, setFullScreenAdShowing } from './fullscreen';
 import { loadFullscreen } from './loader';
@@ -12,7 +12,8 @@ let loading = false;
 async function preload() {
   if (loading || ad) return;
   loading = true;
-  ad = await loadFullscreen(AppOpenAd, adUnitId('app_open'));
+  const AppOpenAd = loadGoogleMobileAds()?.AppOpenAd;
+  ad = AppOpenAd ? await loadFullscreen(AppOpenAd, adUnitId('app_open')) : null;
   loadedAt = Date.now();
   loading = false;
 }

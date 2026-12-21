@@ -13,6 +13,8 @@ import { ProfileProvider, useProfile } from './src/context/ProfileContext';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import { initOneSignal } from './src/lib/onesignal';
 import { logAppOpen } from './src/lib/analytics';
+import { runStartupTasks } from './src/lib/startup';
+import ErrorBoundary from './src/components/ErrorBoundary';
 import { initAds, areAdsReady, waitForAdsReady } from './src/ads/init';
 import { loadAdRemoteConfig } from './src/ads/remoteConfig';
 import { loadAdSessionState, markAdSessionCompleted } from './src/ads/session';
@@ -148,25 +150,29 @@ function RootNavigator() {
 export default function App() {
   const opened = useRef(false);
   useEffect(() => {
-    initOneSignal();
-    loadAdRemoteConfig();
-    loadAdSessionState();
     if (!opened.current) {
       opened.current = true;
-      logAppOpen();
+      runStartupTasks({
+        initOneSignal,
+        loadAdRemoteConfig,
+        loadAdSessionState,
+        logAppOpen,
+      });
     }
   }, []);
   return (
-    <SafeAreaProvider>
-      <AuthProvider>
-        <ProgressProvider>
-          <ProProvider>
-            <ProfileProvider>
-              <RootNavigator />
-            </ProfileProvider>
-          </ProProvider>
-        </ProgressProvider>
-      </AuthProvider>
-    </SafeAreaProvider>
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <AuthProvider>
+          <ProgressProvider>
+            <ProProvider>
+              <ProfileProvider>
+                <RootNavigator />
+              </ProfileProvider>
+            </ProProvider>
+          </ProgressProvider>
+        </AuthProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }

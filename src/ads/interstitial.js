@@ -1,5 +1,5 @@
-import { InterstitialAd } from 'react-native-google-mobile-ads';
 import { logAdEvent } from '../lib/analytics';
+import { loadGoogleMobileAds } from './googleMobileAds';
 import { adUnitId } from './remoteConfig';
 import { interstitialAllowed, recordFullscreenShown, setFullScreenAdShowing } from './fullscreen';
 import { loadFullscreen } from './loader';
@@ -10,7 +10,8 @@ let loading = false;
 async function preload() {
   if (loading || loaded) return;
   loading = true;
-  loaded = await loadFullscreen(InterstitialAd, adUnitId('interstitial'));
+  const InterstitialAd = loadGoogleMobileAds()?.InterstitialAd;
+  loaded = InterstitialAd ? await loadFullscreen(InterstitialAd, adUnitId('interstitial')) : null;
   loading = false;
 }
 

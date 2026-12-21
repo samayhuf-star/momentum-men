@@ -9,19 +9,26 @@ export function ProProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const refresh = async () => {
-    const entitled = (await refreshEntitlements()) || (await isLifetimeTrialActive());
-    setIsPro(entitled);
-    return entitled;
+    try {
+      const entitled = (await refreshEntitlements()) || (await isLifetimeTrialActive());
+      setIsPro(entitled);
+      return entitled;
+    } catch {
+      return false;
+    }
   };
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      await initIAP();
-      const entitled = (await refreshEntitlements()) || (await isLifetimeTrialActive());
-      if (alive) {
-        setIsPro(entitled);
-        setLoading(false);
+      try {
+        await initIAP();
+        const entitled = (await refreshEntitlements()) || (await isLifetimeTrialActive());
+        if (alive) setIsPro(entitled);
+      } catch {
+        if (alive) setIsPro(false);
+      } finally {
+        if (alive) setLoading(false);
       }
     })();
     const off = onEntitlementChange((value) => {

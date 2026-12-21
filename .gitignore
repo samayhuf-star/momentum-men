@@ -10,3 +10,7 @@ android/
 npm-debug.log*
 .DS_Store
 assets/gifs/
+
+# Firebase config (never commit)
+GoogleService-Info.plist
+google-services.json

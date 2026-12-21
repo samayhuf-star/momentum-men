@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -11,6 +12,19 @@ import { ProProvider } from './src/context/ProContext';
 import { ProfileProvider, useProfile } from './src/context/ProfileContext';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import { initOneSignal } from './src/lib/onesignal';
+import { logAppOpen } from './src/lib/analytics';
+import { runStartupTasks } from './src/lib/startup';
+import ErrorBoundary from './src/components/ErrorBoundary';
+import { initAds, areAdsReady, waitForAdsReady } from './src/ads/init';
+import { loadAdRemoteConfig } from './src/ads/remoteConfig';
+import { loadAdSessionState, markAdSessionCompleted } from './src/ads/session';
+import { setAdContext } from './src/ads/fullscreen';
+import { maybeShowAppOpen, preloadAppOpen } from './src/ads/appOpen';
+import { preloadInterstitial } from './src/ads/interstitial';
+import { syncDailyNotifications } from './src/lib/notifications';
+import { usePro } from './src/context/ProContext';
+import AdBanner from './src/components/AdBanner';
+import SettingsScreen from './src/screens/SettingsScreen';
 import AuthScreen from './src/screens/AuthScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import WorkoutScreen from './src/screens/WorkoutScreen';
@@ -30,7 +44,14 @@ function tabIcon(name) {
 }
 
 function MainTabs() {
+  const [adsReady, setAdsReady] = useState(areAdsReady());
+  useEffect(() => {
+    let alive = true;
+    waitForAdsReady().then((ok) => alive && setAdsReady(ok));
+    return () => { alive = false; };
+  }, []);
   return (
+    <>
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
@@ -56,6 +77,8 @@ function MainTabs() {
         options={{ tabBarIcon: tabIcon('barbell'), tabBarLabel: 'Build', tabBarButtonTestID: 'tab-generator' }}
       />
     </Tab.Navigator>
+    <AdBanner adsReady={adsReady} />
+    </>
   );
 }
 
@@ -63,6 +86,36 @@ function RootNavigator() {
   const { user, loading: authLoading } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
   const loading = authLoading || profileLoading;
+  const { isPro, loading: proLoading } = usePro();
+  const appOpenTried = useRef(false);
+
+  // Ads: nothing is requested during onboarding or for subscribers. ATT/UMP run here, after onboarding.
+  useEffect(() => {
+    setAdContext({ entitled: isPro, onboarding: !profile.onboarded });
+    if (loading || proLoading || isPro || !profile.onboarded) return;
+    initAds();
+    waitForAdsReady().then(async (ok) => {
+      if (!ok) return;
+      preloadInterstitial(false);
+      preloadAppOpen(false);
+      if (!appOpenTried.current) {
+        appOpenTried.current = true;
+        await maybeShowAppOpen(); // never on first launch (gate)
+      }
+    });
+  }, [loading, proLoading, isPro, profile.onboarded]);
+
+  useEffect(() => {
+    if (profile.onboarded) syncDailyNotifications(profile);
+  }, [profile.onboarded, profile.goal]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') markAdSessionCompleted();
+      if (state === 'active' && !isPro) maybeShowAppOpen();
+    });
+    return () => sub.remove();
+  }, [isPro]);
 
   if (loading) {
     return (
@@ -84,6 +137,7 @@ function RootNavigator() {
             <Stack.Screen name="Workout" component={WorkoutScreen} />
             <Stack.Screen name="Paywall" component={PaywallScreen} />
             <Stack.Screen name="Credits" component={CreditsScreen} />
+            <Stack.Screen name="Settings" component={SettingsScreen} />
           </>
         ) : (
           <Stack.Screen name="Auth" component={AuthScreen} />
@@ -94,20 +148,31 @@ function RootNavigator() {
 }
 
 export default function App() {
+  const opened = useRef(false);
   useEffect(() => {
-    initOneSignal();
+    if (!opened.current) {
+      opened.current = true;
+      runStartupTasks({
+        initOneSignal,
+        loadAdRemoteConfig,
+        loadAdSessionState,
+        logAppOpen,
+      });
+    }
   }, []);
   return (
-    <SafeAreaProvider>
-      <AuthProvider>
-        <ProgressProvider>
-          <ProProvider>
-            <ProfileProvider>
-              <RootNavigator />
-            </ProfileProvider>
-          </ProProvider>
-        </ProgressProvider>
-      </AuthProvider>
-    </SafeAreaProvider>
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <AuthProvider>
+          <ProgressProvider>
+            <ProProvider>
+              <ProfileProvider>
+                <RootNavigator />
+              </ProfileProvider>
+            </ProProvider>
+          </ProgressProvider>
+        </AuthProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }

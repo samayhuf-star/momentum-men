@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { initIAP, onEntitlementChange, refreshEntitlements } from '../lib/purchases';
+import { isLifetimeTrialActive } from '../lib/lifetimeTrial';
 
 const ProContext = createContext({ isPro: false, loading: true, refresh: async () => false });
 
@@ -8,19 +9,26 @@ export function ProProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const refresh = async () => {
-    const entitled = await refreshEntitlements();
-    setIsPro(entitled);
-    return entitled;
+    try {
+      const entitled = (await refreshEntitlements()) || (await isLifetimeTrialActive());
+      setIsPro(entitled);
+      return entitled;
+    } catch {
+      return false;
+    }
   };
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      await initIAP();
-      const entitled = await refreshEntitlements();
-      if (alive) {
-        setIsPro(entitled);
-        setLoading(false);
+      try {
+        await initIAP();
+        const entitled = (await refreshEntitlements()) || (await isLifetimeTrialActive());
+        if (alive) setIsPro(entitled);
+      } catch {
+        if (alive) setIsPro(false);
+      } finally {
+        if (alive) setLoading(false);
       }
     })();
     const off = onEntitlementChange((value) => {

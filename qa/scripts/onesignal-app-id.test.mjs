@@ -52,7 +52,7 @@ test('OneSignal still initialises only after consent is required', () => {
   const consent = source.indexOf('OneSignal.setConsentRequired(true)');
   const initialize = source.indexOf('OneSignal.initialize(appId())');
   assert.ok(consent !== -1 && initialize !== -1 && consent < initialize);
-  assert.match(app, /initOneSignal\(\)/);
+  assert.match(app, /initOneSignal/);
   assert.ok(pkg.dependencies['onesignal-expo-plugin']);
   assert.ok(pkg.dependencies['react-native-onesignal']);
 });

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
-import { OneSignal } from 'react-native-onesignal';
+import { safeRequire } from './safeNative';
 import { readOneSignalAppIdFromConstants, resolveOneSignalAppId } from './onesignalAppId';
 
 // OneSignal push. Public App ID (not a secret): EXPO_PUBLIC_ONESIGNAL_APP_ID at build
@@ -9,6 +9,11 @@ import { readOneSignalAppIdFromConstants, resolveOneSignalAppId } from './onesig
 // OneSignal until the user opts in on the onboarding reminders screen (grantPushConsent).
 const CONSENT_KEY = 'pushConsent';
 let started = false;
+
+function loadOneSignal() {
+  const mod = safeRequire(() => require('react-native-onesignal'), 'onesignal');
+  return mod?.OneSignal ?? null;
+}
 
 function appId() {
   return resolveOneSignalAppId({
@@ -19,6 +24,8 @@ function appId() {
 
 export async function initOneSignal() {
   if (started || !appId()) return;
+  const OneSignal = loadOneSignal();
+  if (!OneSignal) return;
   try {
     OneSignal.setConsentRequired(true);
     OneSignal.initialize(appId());
@@ -34,7 +41,8 @@ export async function grantPushConsent() {
   try {
     await AsyncStorage.setItem(CONSENT_KEY, 'yes');
     await initOneSignal();
-    if (!started) return false;
+    const OneSignal = loadOneSignal();
+    if (!started || !OneSignal) return false;
     OneSignal.setConsentGiven(true);
     return await OneSignal.Notifications.requestPermission(true);
   } catch (e) {

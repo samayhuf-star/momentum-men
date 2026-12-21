@@ -1,6 +1,6 @@
-import { AdEventType, RewardedAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
 import { logAdEvent } from '../lib/analytics';
 import { canOfferRewarded } from './adGate';
+import { loadGoogleMobileAds } from './googleMobileAds';
 import { adUnitId } from './remoteConfig';
 import { getAdContext, setFullScreenAdShowing } from './fullscreen';
 import { areAdsReady, preferNonPersonalizedAds, waitForAdsReady } from './init';
@@ -15,6 +15,11 @@ export async function showRewardedAd(entitled) {
   if (!rewardedOfferAvailable(entitled)) return 'unavailable';
   if (!areAdsReady() && !(await waitForAdsReady())) return 'unavailable';
   try {
+    const gma = loadGoogleMobileAds();
+    const RewardedAd = gma?.RewardedAd;
+    const RewardedAdEventType = gma?.RewardedAdEventType;
+    const AdEventType = gma?.AdEventType;
+    if (!RewardedAd || !RewardedAdEventType || !AdEventType) return 'unavailable';
     const a = RewardedAd.createForAdRequest(adUnitId('rewarded'), {
       requestNonPersonalizedAdsOnly: preferNonPersonalizedAds(),
     });

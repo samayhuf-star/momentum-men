@@ -1,14 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import {
-  NativeAd,
-  NativeAdView,
-  NativeAsset,
-  NativeAssetType,
-  NativeMediaView,
-} from 'react-native-google-mobile-ads';
 import { usePro } from '../context/ProContext';
 import { shouldShowAds } from '../ads/adGate';
+import { loadGoogleMobileAds } from '../ads/googleMobileAds';
 import { adUnitId } from '../ads/remoteConfig';
 import { areAdsReady, preferNonPersonalizedAds } from '../ads/init';
 import { logAdEvent } from '../lib/analytics';
@@ -19,9 +13,12 @@ export default function NativeAdCard({ adsReady }) {
   const { isPro } = usePro();
   const show = shouldShowAds(isPro) && adsReady && areAdsReady();
   const [ad, setAd] = useState(null);
+  const gma = loadGoogleMobileAds();
 
   useEffect(() => {
     if (!show) return undefined;
+    const NativeAd = gma?.NativeAd;
+    if (!NativeAd) return undefined;
     let cancelled = false;
     let loaded = null;
     NativeAd.createForAdRequest(adUnitId('native'), {
@@ -36,7 +33,9 @@ export default function NativeAdCard({ adsReady }) {
     return () => { cancelled = true; loaded?.destroy(); };
   }, [show]);
 
-  if (!show || !ad) return null;
+  if (!show || !ad || !gma) return null;
+  const { NativeAdView, NativeAsset, NativeAssetType, NativeMediaView } = gma;
+  if (!NativeAdView || !NativeAsset || !NativeAssetType) return null;
   return (
     <NativeAdView nativeAd={ad} style={styles.card} testID="native-ad-card">
       <View style={styles.row}>
@@ -59,7 +58,7 @@ export default function NativeAdCard({ adsReady }) {
           ) : null}
         </View>
       </View>
-      {ad.mediaContent ? <NativeMediaView resizeMode="cover" style={styles.media} /> : null}
+      {ad.mediaContent && NativeMediaView ? <NativeMediaView resizeMode="cover" style={styles.media} /> : null}
       {ad.callToAction ? (
         <NativeAsset assetType={NativeAssetType.CALL_TO_ACTION}>
           <View style={styles.cta} onTouchEnd={() => logAdEvent('ad_click_native')}>

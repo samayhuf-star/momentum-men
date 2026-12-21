@@ -4,9 +4,13 @@ import * as Notifications from 'expo-notifications';
 import { NOTIFICATIONS_PREF_KEY, planDailyNotifications } from './notificationPlan';
 
 if (Platform.OS !== 'web') {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
-  });
+  try {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+    });
+  } catch {
+    /* missing native notifications module must not crash launch */
+  }
 }
 
 export async function notificationsEnabled() {

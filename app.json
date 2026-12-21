@@ -73,7 +73,13 @@
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "dynamic"
+            "useFrameworks": "static",
+            "forceStaticLinking": [
+              "RNFBApp",
+              "RNFBAnalytics",
+              "RNFBCrashlytics",
+              "RNFBRemoteConfig"
+            ]
           }
         }
       ],
@@ -160,7 +166,8 @@
         }
       ],
       "expo-font",
-      "./plugins/withNoAppGroups"
+      "./plugins/withNoAppGroups",
+      "./plugins/withIosLaunchHardening"
     ],
     "extra": {
       "eas": {

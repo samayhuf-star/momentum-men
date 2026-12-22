@@ -38,11 +38,15 @@ test('launch hardening plugin runs after Firebase and OneSignal plugins', () => 
   assert.ok(names.indexOf('./plugins/withIosLaunchHardening') > names.indexOf('@react-native-firebase/app'));
 });
 
-test('AdMob plugin writes a non-empty iOS app id so the SDK cannot abort launch', () => {
-  const ads = pluginEntry('react-native-google-mobile-ads');
-  assert.match(ads[1].iosAppId, /^ca-app-pub-\d+~\d+$/);
-  assert.ok(ads[1].userTrackingUsageDescription);
-  assert.equal(app.expo.ios.infoPlist.NSUserTrackingUsageDescription, ads[1].userTrackingUsageDescription);
+test('static app.json omits Google test AdMob App IDs and keeps ATT copy', () => {
+  assert.equal(pluginEntry('react-native-google-mobile-ads'), undefined);
+  assert.equal(JSON.stringify(app).includes('3940256099942544'), false);
+  assert.ok(app.expo.ios.infoPlist.NSUserTrackingUsageDescription);
+  assert.equal(
+    app.expo.extra.googleMobileAds.userTrackingUsageDescription,
+    app.expo.ios.infoPlist.NSUserTrackingUsageDescription,
+  );
+  assert.equal(app.expo.extra.googleMobileAds.skAdNetworkItems.length, 50);
 });
 
 test('Expo 58 scene AppDelegate gets a guarded FirebaseApp.configure call', () => {

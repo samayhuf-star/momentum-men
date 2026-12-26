@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BannerSlot } from '../lib/ads';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { visibleExercises } from '../data/workouts';
@@ -113,6 +114,7 @@ export default function GeneratorScreen({ navigation }) {
           </Text>
         </TouchableOpacity>
       </ScrollView>
+      <BannerSlot />
     </SafeAreaView>
   );
 }

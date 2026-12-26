@@ -11,6 +11,7 @@ import { ProProvider } from './src/context/ProContext';
 import { ProfileProvider, useProfile } from './src/context/ProfileContext';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import { initOneSignal } from './src/lib/onesignal';
+import { initAds } from './src/lib/ads';
 import AuthScreen from './src/screens/AuthScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import WorkoutScreen from './src/screens/WorkoutScreen';
@@ -96,6 +97,7 @@ function RootNavigator() {
 export default function App() {
   useEffect(() => {
     initOneSignal();
+    initAds();
   }, []);
   return (
     <SafeAreaProvider>

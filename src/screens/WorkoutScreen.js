@@ -7,6 +7,7 @@ import { useProgress } from '../context/ProgressContext';
 import ExerciseMedia from '../components/ExerciseMedia';
 import Ring from '../components/Ring';
 import { clock, remainingSeconds } from '../lib/sessionPlan';
+import { maybeShowInterstitial, logEvent } from '../lib/ads';
 import { colors, eyebrow, hit, radius, shadow, space, type } from '../theme';
 
 export default function WorkoutScreen({ route, navigation }) {
@@ -48,6 +49,9 @@ export default function WorkoutScreen({ route, navigation }) {
   const finish = async () => {
     const seconds = list.reduce((sum, item) => sum + (item.duration || 0), 0);
     await completeWorkout(seconds);
+    // Natural pause: workout finished. Capped interstitial (Android only; no-op on iOS).
+    logEvent('workout_complete').catch(() => {});
+    maybeShowInterstitial();
     Alert.alert('Done', 'Workout complete. Progress saved on this device.', [
       { text: 'OK', onPress: () => navigation.goBack() },
     ]);

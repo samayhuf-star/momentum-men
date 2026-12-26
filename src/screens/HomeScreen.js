@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo } from 'react';
+import { BannerSlot } from '../lib/ads';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { plans } from '../data/workouts';
 import { useAuth } from '../context/AuthContext';
+import { Platform } from 'react-native';
 import { usePro } from '../context/ProContext';
+import { FREE_WITH_ADS } from '../lib/ads';
 import { useProgress } from '../context/ProgressContext';
 import { useProfile } from '../context/ProfileContext';
 import { buildSession, goalTitle, levelTitle } from '../lib/personalize';
@@ -65,7 +68,7 @@ export default function HomeScreen({ navigation }) {
   useEffect(() => {
     if (pendingPaywall) {
       setPendingPaywall(false);
-      navigation.navigate('Paywall');
+      if (!FREE_WITH_ADS) navigation.navigate('Paywall');
     }
   }, [pendingPaywall]);
 
@@ -93,14 +96,14 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.title}>Today</Text>
           </View>
           <View style={styles.headerActions}>
-            <TouchableOpacity
+            {!FREE_WITH_ADS ? <TouchableOpacity
               accessibilityRole="button"
               style={styles.proPill}
               onPress={() => navigation.navigate('Paywall')}
               testID="open-paywall"
             >
               <Text style={styles.proPillText}>{isPro ? 'Pro active' : 'Go Pro'}</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> : null}
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel="Edit my plan"
@@ -113,7 +116,7 @@ export default function HomeScreen({ navigation }) {
           </View>
         </View>
 
-        {isPro ? (
+        {isPro && !FREE_WITH_ADS ? (
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.manage}
@@ -232,6 +235,7 @@ export default function HomeScreen({ navigation }) {
           <Text style={styles.credits}>Sign out</Text>
         </TouchableOpacity>
       </ScrollView>
+      <BannerSlot />
     </SafeAreaView>
   );
 }

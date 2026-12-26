@@ -1,19 +1,25 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { initIAP, onEntitlementChange, refreshEntitlements } from '../lib/purchases';
 
-const ProContext = createContext({ isPro: false, loading: true, refresh: async () => false });
+/** Android is 100% free with ads: every Pro feature is unlocked and no purchase UI is shown. iOS unchanged. */
+const ANDROID_FREE = Platform.OS === 'android';
+
+const ProContext = createContext({ isPro: ANDROID_FREE, loading: !ANDROID_FREE, refresh: async () => ANDROID_FREE });
 
 export function ProProvider({ children }) {
-  const [isPro, setIsPro] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [isPro, setIsPro] = useState(ANDROID_FREE);
+  const [loading, setLoading] = useState(!ANDROID_FREE);
 
   const refresh = async () => {
+    if (ANDROID_FREE) return true;
     const entitled = await refreshEntitlements();
     setIsPro(entitled);
     return entitled;
   };
 
   useEffect(() => {
+    if (ANDROID_FREE) return;
     let alive = true;
     (async () => {
       await initIAP();
